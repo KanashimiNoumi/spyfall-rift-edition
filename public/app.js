@@ -1,5 +1,46 @@
 
 const socket = io();
+
+// Живой маскот на главном экране: слегка поворачивается и перемещается за курсором.
+function initPoroMotion() {
+  const stage = document.querySelector(".hero-art");
+  const mascot = document.getElementById("poroMotion");
+  if (!stage || !mascot || !window.matchMedia("(pointer:fine)").matches) return;
+
+  let frame = 0;
+  let targetX = 0, targetY = 0, targetTurn = 0;
+  let currentX = 0, currentY = 0, currentTurn = 0;
+
+  stage.addEventListener("pointermove", event => {
+    const rect = stage.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+    const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+    targetX = nx * 9;
+    targetY = ny * 7;
+    targetTurn = nx * 3.2;
+    if (!frame) frame = requestAnimationFrame(animate);
+  });
+
+  stage.addEventListener("pointerleave", () => {
+    targetX = 0; targetY = 0; targetTurn = 0;
+    if (!frame) frame = requestAnimationFrame(animate);
+  });
+
+  function animate() {
+    currentX += (targetX - currentX) * 0.09;
+    currentY += (targetY - currentY) * 0.09;
+    currentTurn += (targetTurn - currentTurn) * 0.09;
+    mascot.style.setProperty("--poro-x", currentX.toFixed(2) + "px");
+    mascot.style.setProperty("--poro-y", currentY.toFixed(2) + "px");
+    mascot.style.setProperty("--poro-turn", currentTurn.toFixed(2) + "deg");
+    if (Math.abs(targetX-currentX) + Math.abs(targetY-currentY) + Math.abs(targetTurn-currentTurn) > 0.08) {
+      frame = requestAnimationFrame(animate);
+    } else {
+      frame = 0;
+    }
+  }
+}
+initPoroMotion();
 const $ = id => document.getElementById(id);
 let room = null, myRole = null, hasVoted = false, latestResult = null, spyGuessDone = false;
 const sessionToken = sessionStorage.getItem("spyfallSession") || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
